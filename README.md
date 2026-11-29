@@ -1,71 +1,305 @@
-# sv
+# Library Return Manager
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+図書館貸出・返却管理Webアプリ
 
-## Creating a project
+複数の図書館から借りた書籍を一元管理し、返却先の間違いや返却忘れを防止するWebアプリケーションです。
 
-If you're seeing this, you've probably already done this step. Congrats!
+## 開発背景
 
-```sh
-# create a new project
-npx sv create my-app
+複数の図書館を利用する際、借りた書籍が混在し、どの図書館に返却するべきか分からなくなることがあります。
+
+特に相互貸借では、書籍を所蔵している図書館と、実際に貸出・返却を行う図書館が異なる場合があります。
+
+開発者自身が以下の図書館を利用するなかで、この課題を解決するために本アプリケーションの開発を開始しました。
+
+- 群馬県立図書館
+- 大泉町図書館
+- 太田市中央図書館
+
+## 開発目的
+
+- 複数の図書館から借りた書籍の一元管理
+- 返却先の誤認防止
+- 返却期限の管理
+- 相互貸借に対応した貸出情報の管理
+- スマートフォンからの快適な操作
+- Svelte・SvelteKit・TypeScriptを用いたWebアプリケーション開発の学習
+
+## 主な機能
+
+- 貸出書籍の登録
+- 貸出書籍の一覧表示
+- 貸出情報の編集
+- 貸出情報の削除
+- 返却済みへの変更
+- 返却期限の管理
+- 返却先の確認状態の管理
+- 返却先未確認の書籍に対する警告表示
+- IndexedDBによるデータの永続化
+- レスポンシブデザイン
+
+## アプリケーションの特徴
+
+### 貸出館・所蔵館・返却先の分離
+
+本アプリケーションでは、以下の3つの情報を独立して管理します。
+
+| 項目 | 説明 |
+|---|---|
+| 貸出館 | 実際に書籍を借りた図書館 |
+| 所蔵館 | 書籍を所蔵している図書館 |
+| 返却先 | 書籍を返却する図書館 |
+
+相互貸借を考慮し、貸出館や所蔵館から返却先を自動推測しない設計としています。
+
+### 返却先の確認状態
+
+返却先は利用者自身が確認し、確認済みとして登録します。
+
+- 返却先が空欄の場合は確認済みにできません。
+- 返却先を変更すると確認済み状態が解除されます。
+- 返却先未確認の書籍には警告を表示します。
+
+### ブラウザ内で完結するデータ管理
+
+貸出・返却情報の保存にはIndexedDBを使用します。
+
+サーバー側のデータベースやユーザー認証を必要とせず、利用者のブラウザ内で貸出情報を管理する構成を採用しています。
+
+## 使用技術
+
+| 分類 | 技術 |
+|---|---|
+| フレームワーク | SvelteKit |
+| UI | Svelte 5 |
+| プログラミング言語 | TypeScript |
+| マークアップ | HTML Living Standard |
+| スタイリング | 標準CSS・Scoped CSS |
+| デザイン管理 | CSS Custom Properties |
+| データ永続化 | IndexedDB |
+| ビルドツール | Vite |
+| パッケージ管理 | npm |
+| バージョン管理 | Git・GitHub |
+| ホスティング先 | Netlify（予定） |
+
+## 技術選定の理由
+
+### Svelte 5 / SvelteKit
+
+コンポーネントベースの開発、リアクティブな状態管理、Web標準に近いマークアップを学習するために採用しました。
+
+Webサイト制作とWebアプリケーション開発の両方に活用できる技術として、SvelteKitを選択しています。
+
+### TypeScript
+
+データ構造を明確にし、型安全性とコードの保守性を向上させるために採用しています。
+
+### 標準CSS
+
+CSSフレームワークに依存せず、Web標準に基づいたスタイリングを行います。
+
+Tailwind CSSなどのCSSフレームワークは使用せず、Global CSS、Scoped CSS、CSS Custom Propertiesを適切に使い分ける方針です。
+
+### IndexedDB
+
+構造化されたデータの保存、非同期処理、トランザクションによるデータ管理を行うために採用しています。
+
+個人利用を目的としたアプリケーションであるため、サーバー側のデータベースは導入していません。
+
+## データ管理
+
+以下の情報を管理します。
+
+| データ項目 | 必須・任意 |
+|---|---|
+| 管理ID | 自動生成 |
+| 書名 | 必須 |
+| 貸出館 | 必須 |
+| 所蔵館 | 任意 |
+| 返却先 | 任意 |
+| 返却期限 | 必須 |
+| 返却先確認状態 | システム管理 |
+| 返却済み状態 | システム管理 |
+
+## セキュリティ・プライバシー
+
+本アプリケーションでは、必要最小限のデータを取り扱う方針としています。
+
+### データ保護
+
+- 氏名・住所・メールアドレスなどの個人識別情報を収集しない。
+- 図書館利用者カード番号やパスワードを保存しない。
+- 貸出・返却情報を外部サーバーへ送信しない。
+- IndexedDBへの保存データおよび取得データの型と構造を検証する。
+
+### セキュリティ対策
+
+以下の対策を開発・検証方針としています。
+
+- クロスサイトスクリプティング（XSS）対策
+- 入力値のバリデーション
+- Content Security Policy（CSP）
+- クリックジャッキング対策
+- SvelteKit標準のCSRF保護機能の維持
+- 依存パッケージの脆弱性確認
+- HTTPSによる配信
+
+CSPは最小権限の原則に基づいて設計し、不要な外部リソースやスクリプトの実行を制限します。
+
+### データ保存に関する注意事項
+
+IndexedDBのデータはブラウザおよびオリジンごとに管理されます。
+
+- 異なる端末間でデータは自動同期されません。
+- ブラウザのサイトデータを削除すると、保存した情報が失われる場合があります。
+- 公開URLやブラウザを変更した場合、既存のデータが引き継がれないことがあります。
+
+## UI・UX設計方針
+
+- モバイルファースト
+- レスポンシブデザイン
+- セマンティックHTML
+- アクセシビリティへの配慮
+- 色だけに依存しない情報表示
+- 返却先の視認性の確保
+- 不要な装飾や複雑な操作の排除
+- div要素の多用を避けたHTML構造
+
+## 開発環境
+
+- Zed
+- OpenAI Codex
+- Svelte MCP（ローカル版）
+- Node.js
+- npm
+- Git
+
+AIコーディングエージェントを活用しながら、仕様書に基づいた設計・実装・テストを行います。
+
+Svelte MCPを利用し、SvelteおよびSvelteKitの公式ドキュメントに基づいた開発と静的解析を行う方針です。
+
+## セットアップ
+
+### 必要な環境
+
+- Node.js（プロジェクトで指定された対応バージョン）
+- npm
+- Git
+
+### 依存パッケージのインストール
+
+```bash
+npm ci
 ```
 
-To recreate this project with the same configuration:
+### 開発サーバーの起動
 
-```sh
-# recreate this project
-npx sv@1.7.1 create --template minimal --types ts --add prettier eslint --install npm library-return-manager-svelte
-```
-
-## Adding features
-
-Add features to your project with `sv add`:
-
-```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
-
-```sh
-npx sv add tailwindcss
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
+```bash
 npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
 ```
 
-## Building
+開発サーバーの起動後、ターミナルに表示されたURLへブラウザからアクセスしてください。
 
-To create a production version of your app:
+### 型チェック
 
-```sh
+```bash
+npm run check
+```
+
+### 本番用ビルド
+
+```bash
 npm run build
 ```
 
-You can preview the production build with `npm run preview`.
+### ビルド結果の確認
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
-
-## E2Eテスト
-
-初回は依存関係とテスト用Chromiumを用意します。
-
-```sh
-npm ci
-npx playwright install chromium
+```bash
+npm run preview
 ```
 
-```sh
-npm run test:e2e
-```
+## ドキュメント
 
-Playwrightが本番ビルドとプレビューサーバーの起動・停止を行います。書籍の操作、IndexedDBの移行と保存エラー、ページ分割、PWAのオフライン起動を検証します。失敗時のトレースは `test-results/` に保存されます。
+| ファイル | 内容 |
+|---|---|
+| AGENTS.md | 開発ルール・AIエージェントへの指示 |
+| docs/requirements.md | 機能要件・非機能要件・業務ルール |
+| docs/migration.md | 既存プロトタイプからの移行記録 |
+| docs/handoff.md | AIエージェント間の引き継ぎ資料 |
+
+## 開発プロセス
+
+本プロジェクトでは、仕様書を中心とした開発を行います。
+
+1. 課題の分析
+2. 要件定義
+3. 仕様書の作成
+4. 基本設計
+5. 実装計画の作成
+6. 実装
+7. テスト・セキュリティ検証
+8. デプロイ
+9. 実利用による改善
+
+## 開発経緯
+
+初期プロトタイプは、HTML・CSS・JavaScript・Alpine.js・LocalStorageを使用した構成で開発を開始しました。
+
+その後、保守性の向上とWebアプリケーション開発の学習を目的として、Svelte 5・SvelteKit・TypeScriptによる再実装へ移行しました。
+
+データ永続化方式についても、LocalStorageからIndexedDBへ変更する方針を採用しています。
+
+## テスト方針
+
+- 書籍の登録・編集・削除テスト
+- 返却済みへの変更テスト
+- 返却先確認状態のテスト
+- 入力値のバリデーションテスト
+- IndexedDBの永続化テスト
+- XSSテスト
+- CSPの動作確認
+- レスポンシブデザインの確認
+- アクセシビリティの確認
+- TypeScriptの型チェック
+- 本番用ビルドの確認
+
+## デプロイ
+
+Netlifyによる静的ホスティングを予定しています。
+
+個人利用を目的としているため、必要最小限のインフラ構成で運用します。
+
+- 静的サイト生成
+- HTTPSによる配信
+- GitHub連携
+- セキュリティヘッダーの設定
+- IndexedDBによるブラウザ内データ管理
+
+## 今後の検討事項
+
+- カーリルへの書籍検索リンク
+- カーリルAPIによる蔵書検索
+- ISBNによる書誌情報の取得
+- バーコード読み取り
+- PWA対応
+- データのバックアップ・復元
+- 貸出・返却履歴の拡充
+- 自動テストの拡充
+
+これらは将来的な検討事項であり、現段階での実装を確約するものではありません。
+
+## 免責事項
+
+本アプリケーションは個人開発による非公式の図書館貸出・返却管理ツールです。
+
+各図書館およびカーリルの公式サービスではありません。
+
+貸出状況、返却期限、返却先、相互貸借に関する正式な情報については、利用する図書館の案内を確認してください。
+
+## ライセンス
+
+未定
+
+## 開発状況
+
+個人開発・プロトタイプ開発中
