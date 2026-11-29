@@ -1,0 +1,74 @@
+:root {
+	font-family: system-ui, sans-serif;
+	color: #21372f;
+	background: #f6f6ef;
+	--paper: #fffefa;
+	--green: #18503d;
+	--muted: #53645b;
+	--line: #cbd4c8;
+	--warn: #784506;
+	--warn-bg: #fff3d9;
+	--width: 70rem;
+	--gutter: clamp(1rem, 3vw, 2rem);
+	--radius: 0.65rem;
+	line-height: 1.6;
+}
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+}
+.app-mount {
+	display: contents;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+	margin: 0;
+}
+h1,
+h2,
+h3 {
+	line-height: 1.35;
+}
+h2 {
+	font-size: 1.25rem;
+}
+h3 {
+	font-size: 1.15rem;
+}
+input,
+button {
+	font: inherit;
+}
+button {
+	min-height: 44px;
+	padding: 0.45rem 0.9rem;
+	border: 1px solid var(--green);
+	color: var(--green);
+	background: var(--paper);
+	border-radius: 0.4rem;
+	cursor: pointer;
+}
+button.primary {
+	color: white;
+	background: var(--green);
+}
+button:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+:focus-visible {
+	outline: 3px solid #2466aa;
+	outline-offset: 3px;
+}
+.panel {
+	background: var(--paper);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	padding: var(--gutter);
+}
