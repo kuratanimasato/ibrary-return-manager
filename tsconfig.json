@@ -7,6 +7,7 @@
 	"include": [
 		"src",
 		"tests/*.test.ts",
+		"scripts/prepare-ocr.ts",
 		"vite.config.ts",
 		"playwright.config.ts",
 		"prettier.config.js",

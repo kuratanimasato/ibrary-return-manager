@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
 	import { tick } from 'svelte';
+	import ReceiptReader from './ReceiptReader.svelte';
 	import Icon from './Icon.svelte';
 	import { makeBook } from '#lib/services/books.ts';
 	import type { Book } from '#lib/types/book.ts';
@@ -42,6 +43,16 @@
 		rows.push(row);
 		await tick();
 		document.getElementById('batch-title-' + row.id)?.focus();
+	}
+
+	function importTitles(titles: string[]) {
+		const empty = rows.filter((row) => !row.title && !row.owningLibrary && !row.returnTo);
+		for (const [index, title] of titles.entries()) {
+			const row = empty[index];
+			if (row) row.title = title;
+			else rows.push({ ...newRow(), title });
+		}
+		rowErrors = [];
 	}
 
 	function removeRow(index: number) {
@@ -140,6 +151,7 @@
 		</button>
 		<button type="button" {disabled} onclick={edit}>入力に戻る</button>
 	{:else}
+		<ReceiptReader {disabled} onimport={importTitles} />
 		<form
 			novalidate
 			onsubmit={(event) => {

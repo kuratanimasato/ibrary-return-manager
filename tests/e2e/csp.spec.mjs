@@ -55,6 +55,10 @@ test('HTTPのCSPヘッダーと通常の画面起動 @csp', async ({ page, reque
 	}
 	await expect(page.getByRole('button', { name: '書籍を登録する' })).toBeEnabled();
 	await expect(page.locator('.app-mount')).toHaveCSS('display', 'contents');
+	const announcer = page.locator('#svelte-announcer');
+	await expect(announcer).toHaveAttribute('aria-live', 'assertive');
+	await expect(announcer).toHaveCSS('clip-path', 'inset(50%)');
+	if (!dev) await expect(announcer).not.toHaveAttribute('style');
 	expect(violations).toEqual([]);
 });
 

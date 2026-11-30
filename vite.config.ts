@@ -4,6 +4,19 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
 	plugins: [
+		{
+			name: 'sveltekit-announcer-csp',
+			apply: 'build',
+			enforce: 'pre',
+			transform(source, id) {
+				if (!id.endsWith('/@sveltejs/kit/src/runtime/components/root.svelte')) return;
+
+				// SvelteKit 3.4.1 styles its live region inline. The same rules live in src/app.css
+				// so the region can stay visually hidden under the production CSP.
+				const code = source.replace(/(<div\s+id="svelte-announcer"[^>]*?)\s+style="[^"]*"/, '$1');
+				if (code !== source) return { code, map: null };
+			}
+		},
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
