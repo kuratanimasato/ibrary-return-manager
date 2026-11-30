@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
 	import { tick } from 'svelte';
+	import type { ReceiptImport } from '#lib/types/receipt.ts';
 	import ReceiptReader from './ReceiptReader.svelte';
 	import Icon from './Icon.svelte';
 	import { makeBook } from '#lib/services/books.ts';
@@ -45,9 +46,17 @@
 		document.getElementById('batch-title-' + row.id)?.focus();
 	}
 
-	function importTitles(titles: string[]) {
+	function importReceipt(receipt: ReceiptImport) {
+		if (!lendingLibrary.trim() && receipt.lendingLibrary) {
+			lendingLibrary = receipt.lendingLibrary;
+			lendingError = '';
+		}
+		if (!dueDate && receipt.dueDate) {
+			dueDate = receipt.dueDate;
+			dateError = '';
+		}
 		const empty = rows.filter((row) => !row.title && !row.owningLibrary && !row.returnTo);
-		for (const [index, title] of titles.entries()) {
+		for (const [index, title] of receipt.titles.entries()) {
 			const row = empty[index];
 			if (row) row.title = title;
 			else rows.push({ ...newRow(), title });
@@ -151,7 +160,7 @@
 		</button>
 		<button type="button" {disabled} onclick={edit}>入力に戻る</button>
 	{:else}
-		<ReceiptReader {disabled} onimport={importTitles} />
+		<ReceiptReader {disabled} onimport={importReceipt} />
 		<form
 			novalidate
 			onsubmit={(event) => {
