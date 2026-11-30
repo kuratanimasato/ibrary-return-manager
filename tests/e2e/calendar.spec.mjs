@@ -82,6 +82,8 @@ test('直接アクセス、日付操作、全貸出中データ、再読み込�
 		'page'
 	);
 	await expect(day(page, 29)).toHaveAccessibleName(/返却予定21冊$/);
+	await expect(day(page, 29).locator('svg[aria-hidden="true"]')).toBeVisible();
+	await expect(day(page, 27).locator('svg')).toHaveCount(0);
 	await expect(day(page, 29)).toHaveAttribute('aria-current', 'date');
 	await expect(day(page, 29)).toHaveAttribute('aria-pressed', 'true');
 	// SvelteKit’s route announcer can report an inline-style violation during startup.
@@ -157,12 +159,15 @@ test('書籍の登録・編集・返却・削除の完了後に往復すると�
 	await go(page, 'カレンダー');
 	await expect(day(page, 29)).toHaveAccessibleName(/返却予定0冊$/);
 	await expect(day(page, 28)).toHaveAccessibleName(/返却予定1冊 期限超過$/);
+	await expect(day(page, 29).locator('svg')).toHaveCount(0);
+	await expect(day(page, 28).locator('svg')).toBeVisible();
 
 	await go(page, '書籍管理');
 	await book.getByRole('button', { name: '返却済みにする' }).click();
 	await expect(page.getByText('返却済みに変更しました。')).toBeVisible();
 	await go(page, 'カレンダー');
 	await expect(day(page, 28)).toHaveAccessibleName(/返却予定0冊$/);
+	await expect(day(page, 28).locator('svg')).toHaveCount(0);
 
 	await go(page, '書籍管理');
 	await add('2028-02-29');

@@ -77,7 +77,9 @@
 				>
 					<span>{Number(date.slice(8))}</span>
 					{#if date === today}<small>今日</small>{/if}
-					{#if count > 0}<small>{count}冊</small>{/if}
+					{#if count > 0}
+						<small class="return-count"><Icon name="return" /> {count}冊</small>
+					{/if}
 					{#if overdue}<small>超過</small>{/if}
 				</button>
 			{:else}
@@ -157,6 +159,13 @@
 	}
 	.day small {
 		max-width: 100%;
+	}
+	.return-count {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
+		column-gap: 0.15rem;
 	}
 	.day[aria-pressed='true'] {
 		border-color: var(--green);
