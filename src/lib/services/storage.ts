@@ -146,3 +146,13 @@ export function changeBook(db: BookDatabase, previous: Book, change: BookChange)
 		}
 	});
 }
+
+export function loadActiveBooks(db: BookDatabase): Promise<Book[]> {
+	return db.transaction('r', db.books, async () => {
+		const records = await byStatus(db, false).toArray();
+		const returnedCount = await byStatus(db, true).count();
+		if ((await db.books.count()) !== records.length + returnedCount)
+			throw new Error('貸出状態が不正な保存データがあります。');
+		return records.map(storedBook).map(bookFields);
+	});
+}
