@@ -132,6 +132,18 @@ export function addBook(db: BookDatabase, book: Book): Promise<void> {
 	});
 }
 
+export function addBooks(db: BookDatabase, books: readonly Book[]): Promise<void> {
+	return db.transaction('rw', db.books, async () => {
+		if (
+			books.length === 0 ||
+			books.some((book) => !isBook(book) || book.returned || book.returnConfirmed)
+		) {
+			throw new Error('一括登録する書籍の形式が正しくありません。');
+		}
+		await db.books.bulkAdd(books.map(bookFields).map(withStatus));
+	});
+}
+
 type BookChange = { kind: 'edit'; book: Book } | { kind: 'return' } | { kind: 'delete' };
 
 export function changeBook(db: BookDatabase, previous: Book, change: BookChange): Promise<void> {

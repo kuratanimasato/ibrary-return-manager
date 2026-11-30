@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from './Icon.svelte';
 	import type { Book } from '#lib/types/book.ts';
 	let {
 		book,
@@ -32,10 +33,10 @@
 			<dd><strong>{book.returnTo || '未入力・要確認'}</strong></dd>
 		</dl>
 		{#if book.returnConfirmed}
-			<p class="confirmed">返却先 確認済み</p>
+			<p class="confirmed"><Icon name="check" /> 返却先 確認済み</p>
 		{:else}
 			<p class="warning">
-				<strong>返却先 未確認</strong><br />
+				<strong><Icon name="warning" /> 返却先 未確認</strong><br />
 				返却する前に必ず確認してください。
 			</p>
 		{/if}
@@ -43,7 +44,7 @@
 	<div class="actions">
 		{#if !book.returned}
 			<button type="button" {disabled} class="primary" onclick={() => onreturn(book)}>
-				返却済みにする
+				<Icon name="return" /> 返却済みにする
 			</button>
 			<button
 				type="button"
@@ -51,7 +52,7 @@
 				aria-label={book.title + 'を編集'}
 				onclick={() => onedit(book)}
 			>
-				編集
+				<Icon name="edit" /> 編集
 			</button>
 		{/if}
 		<button
@@ -60,7 +61,7 @@
 			aria-label={book.title + 'を削除'}
 			onclick={() => onremove(book)}
 		>
-			削除
+			<Icon name="trash" /> 削除
 		</button>
 	</div>
 </article>

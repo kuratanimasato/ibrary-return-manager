@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Icon from './Icon.svelte';
 	import type { Book } from '#lib/types/book.ts';
 	import {
 		dayLabel,
@@ -51,11 +52,11 @@
 			disabled={previous === month}
 			onclick={() => (selected = previous + '-01')}
 		>
-			前月
+			<Icon name="previous" /> 前月
 		</button>
 		<button type="button" onclick={goToToday}>今月に戻る</button>
 		<button type="button" disabled={next === month} onclick={() => (selected = next + '-01')}>
-			翌月
+			翌月 <Icon name="next" />
 		</button>
 	</nav>
 	<div class="days">
@@ -106,10 +107,10 @@
 						</dd>
 					</dl>
 					{#if book.returnConfirmed}
-						<p class="confirmed">返却先 確認済み</p>
+						<p class="confirmed"><Icon name="check" /> 返却先 確認済み</p>
 					{:else}
 						<p class="warning">
-							<strong>返却先 未確認</strong><br />
+							<strong><Icon name="warning" /> 返却先 未確認</strong><br />
 							返却する前に必ず確認してください。
 						</p>
 					{/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import BookCard from './BookCard.svelte';
+	import Icon from './Icon.svelte';
 	import type { BookPage } from '#lib/services/storage.ts';
 	import type { Book } from '#lib/types/book.ts';
 	type ListState = BookPage & { count: number; history: number[] };
@@ -30,7 +31,7 @@
 				disabled={disabled || list.history.length === 1}
 				onclick={() => onpage(isReturned, false)}
 			>
-				前へ
+				<Icon name="previous" /> 前へ
 			</button>
 			<p aria-live="polite">{list.history.length} ページ</p>
 			<button
@@ -38,7 +39,7 @@
 				disabled={disabled || list.next === null}
 				onclick={() => onpage(isReturned, true)}
 			>
-				次へ
+				次へ <Icon name="next" />
 			</button>
 		</nav>
 	{/if}

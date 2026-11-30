@@ -72,3 +72,6 @@ button:disabled {
 	border-radius: var(--radius);
 	padding: var(--gutter);
 }
+ul {
+	list-style-type: none;
+}

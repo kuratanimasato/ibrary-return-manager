@@ -2,10 +2,13 @@
 	import { onMount } from 'svelte';
 	import BookForm from './BookForm.svelte';
 	import BookList from './BookList.svelte';
+	import BatchBookForm from './BatchBookForm.svelte';
+	import Icon from './Icon.svelte';
 	import type { Book, BookInput } from '#lib/types/book.ts';
 	import { makeBook } from '#lib/services/books.ts';
 	import {
 		addBook,
+		addBooks,
 		BookConflict,
 		changeBook,
 		loadOverview,
@@ -115,15 +118,15 @@
 		operation: (connection: BookDatabase) => Promise<void>,
 		message: string,
 		reset: boolean
-	) {
+	): Promise<boolean> {
 		const connection = db;
-		if (!connection || busy) return;
+		if (!connection || busy) return false;
 		busy = true;
 		notice = '';
 		error = '';
 		try {
 			await operation(connection);
-			if (db !== connection) return;
+			if (db !== connection) return true;
 			if (reset) openForm();
 			notice = message;
 			try {
@@ -132,8 +135,9 @@
 				if (db === connection)
 					stop('保存は完了しました。一覧を更新できなかったため、再読み込みしてください。');
 			}
+			return true;
 		} catch (cause) {
-			if (db !== connection) return;
+			if (db !== connection) return false;
 			if (cause instanceof BookConflict) {
 				error = cause.message;
 				try {
@@ -144,9 +148,18 @@
 			} else {
 				error = '保存できませんでした。ブラウザーの保存設定や空き容量を確認してください。';
 			}
+			return false;
 		} finally {
 			busy = false;
 		}
+	}
+
+	function submitBatch(books: readonly Book[]) {
+		return persist(
+			(connection) => addBooks(connection, books),
+			books.length + '冊を一括登録しました。',
+			false
+		);
 	}
 
 	function openForm(book?: Book) {
@@ -197,21 +210,24 @@
 </script>
 
 <main id="main" tabindex="-1">
-	<h1>貸出・返却管理</h1>
+	<h1><Icon name="books" /> 貸出・返却管理</h1>
 	<p class="intro">
 		貸出館・所蔵館・返却先は異なる場合があります。返却前に図書館の案内を確認してください。
 	</p>
 	<p role="status">{notice}</p>
 	<p role="alert">{error}</p>
 	<div class="workspace">
-		{#key formVersion}
-			<BookForm
-				initial={editing}
-				disabled={phase !== 'ready' || busy}
-				onsubmit={submit}
-				oncancel={() => openForm()}
-			/>
-		{/key}
+		<div class="registration">
+			{#key formVersion}
+				<BookForm
+					initial={editing}
+					disabled={phase !== 'ready' || busy}
+					onsubmit={submit}
+					oncancel={() => openForm()}
+				/>
+			{/key}
+			<BatchBookForm disabled={phase !== 'ready' || busy} onsubmit={submitBatch} />
+		</div>
 		{#if phase === 'ready'}
 			<BookList
 				{active}
@@ -245,6 +261,11 @@
 	.workspace {
 		display: grid;
 		align-items: start;
+		gap: var(--gutter);
+	}
+	.registration {
+		display: grid;
+		min-width: 0;
 		gap: var(--gutter);
 	}
 	[role='alert']:not(:empty),

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import Icon from './Icon.svelte';
 	import type { Book, BookInput } from '#lib/types/book.ts';
 	import { newDraft } from '#lib/services/books.ts';
 
@@ -59,12 +60,17 @@
 				aria-describedby="return-help"
 				onclick={() => (draft.returnConfirmed = !draft.returnConfirmed)}
 			>
-				返却先を確認 <span aria-hidden="true">
+				<Icon name={draft.returnConfirmed ? 'check' : 'pin'} />
+				返却先を確認
+				<span aria-hidden="true">
 					（{draft.returnConfirmed ? '確認済み' : '未確認'}）
 				</span>
 			</button>
 			<p id="return-help">返却先を入力すると確認できます。入力を変更すると未確認に戻ります。</p>
-			<button type="submit" class="primary">{initial ? '変更を保存する' : '書籍を登録する'}</button>
+			<button type="submit" class="primary">
+				<Icon name={initial ? 'check' : 'add'} />
+				{initial ? '変更を保存する' : '書籍を登録する'}
+			</button>
 			{#if initial}<button type="button" onclick={oncancel}>編集をキャンセル</button>{/if}
 		</fieldset>
 	</form>

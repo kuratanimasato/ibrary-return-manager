@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { liveQuery } from 'dexie';
+	import Icon from '#lib/components/Icon.svelte';
 	import {
 		BookConflict,
 		changePreparation,
@@ -91,7 +92,9 @@
 <svelte:head><title>返却先別一覧 | 図書館ノート</title></svelte:head>
 
 <main id="main" tabindex="-1">
-	<h1>返却先別一覧</h1>
+	<h1 id="return-groups" tabindex="-1"><Icon name="pin" /> 返却先別一覧</h1>
+	<h2 id="return-checklist" tabindex="-1"><Icon name="checklist" /> 返却準備チェックリスト</h2>
+	<p class="checklist-help">返却先が確認済みの書籍を、準備できたものからチェックできます。</p>
 	{#if saveError && !error}
 		<p class="warning" role="alert">{saveError}</p>
 	{/if}
@@ -105,7 +108,10 @@
 		{#each groups as group, index (group.destination)}
 			{@const destination = group.destination}
 			<section class="panel" aria-labelledby={'return-group-' + index}>
-				<h2 id={'return-group-' + index}>{destination ?? '返却先未確認'}</h2>
+				<h2 id={'return-group-' + index}>
+					<Icon name={destination === null ? 'warning' : 'pin'} />
+					{destination ?? '返却先未確認'}
+				</h2>
 				<p>貸出中 {group.books.length}冊</p>
 				{#if destination === null}
 					<p class="warning">返却する前に返却先を確認してください。</p>
@@ -113,7 +119,7 @@
 					<p role="status">
 						準備済み {group.prepared}冊 / 対象 {group.books.length}冊
 						{#if group.prepared === group.books.length}
-							<strong>準備完了</strong>
+							<strong><Icon name="check" /> 準備完了</strong>
 						{/if}
 					</p>
 				{/if}
@@ -149,7 +155,7 @@
 						disabled={busy || group.prepared === 0}
 						onclick={() => void save({ kind: 'reset', destination, books: group.books })}
 					>
-						チェックをリセット
+						<Icon name="reset" /> チェックをリセット
 					</button>
 				{/if}
 			</section>
@@ -167,6 +173,10 @@
 		margin-bottom: var(--gutter);
 		font-size: clamp(1.8rem, 5vw, 2.5rem);
 		color: var(--green);
+	}
+	.checklist-help {
+		margin-bottom: var(--gutter);
+		color: var(--muted);
 	}
 	section {
 		display: grid;

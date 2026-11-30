@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import ReturnCalendar from '#lib/components/ReturnCalendar.svelte';
 	import { loadActiveBooks, openBooks, type BookDatabase } from '#lib/services/storage.ts';
 	import type { Book } from '#lib/types/book.ts';
@@ -42,7 +43,7 @@
 <svelte:head><title>返却期限カレンダー | 図書館ノート</title></svelte:head>
 
 <main id="main" tabindex="-1">
-	<h1>返却期限カレンダー</h1>
+	<h1><Icon name="calendar" /> 返却期限カレンダー</h1>
 	{#if error}
 		<p class="error" role="alert">{error}</p>
 	{:else if books}

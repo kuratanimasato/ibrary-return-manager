@@ -31,12 +31,26 @@ test('貸出中の全冊を確認済みの返却先で集計し、未確認を�
 	});
 
 	await page.goto('/');
-	await page.getByRole('link', { name: '返却準備' }).click();
-	await expect(page.getByRole('link', { name: '返却準備' })).toHaveAttribute(
-		'aria-current',
-		'page'
-	);
-	await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+	const menu = page.getByRole('button', { name: 'メニュー', exact: true });
+	await menu.click();
+	const nav = page.getByRole('navigation', { name: 'メインナビゲーション' });
+	const groupLink = nav.getByRole('link', { name: '返却先別グループ・返却準備チェックリスト' });
+	for (const link of [
+		nav.getByRole('link', { name: '書籍管理' }),
+		nav.getByRole('link', { name: 'カレンダー' }),
+		groupLink
+	]) {
+		await expect(link.locator('svg')).toBeVisible();
+		await expect(link.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+	}
+	await groupLink.click();
+	await expect(page).toHaveURL(/\/return-preparation#return-groups$/);
+	await expect(menu).toHaveAttribute('aria-expanded', 'false');
+	await menu.click();
+	await expect(groupLink).toHaveAttribute('aria-current', 'location');
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('heading', { name: '返却準備チェックリスト' })).toBeVisible();
+	await expect(page.getByRole('region').getByRole('heading', { level: 2 })).toHaveText([
 		'返却先A',
 		'返却先B',
 		'返却先未確認'

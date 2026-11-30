@@ -5,7 +5,14 @@ const legacyKey = 'library-return-manager-svelte.v1';
 const unsafeTitle = '<img src=x onerror=alert(1)>';
 const day = (page, number) => page.getByRole('button', { name: new RegExp(`月${number}日（`) });
 const nav = (page) => page.getByRole('navigation', { name: 'メインナビゲーション' });
-const go = (page, name) => nav(page).getByRole('link', { name, exact: true }).click();
+async function openNavigation(page) {
+	const menu = page.getByRole('button', { name: 'メニュー', exact: true });
+	if ((await menu.getAttribute('aria-expanded')) === 'false') await menu.click();
+}
+async function go(page, name) {
+	await openNavigation(page);
+	await nav(page).getByRole('link', { name, exact: true }).click();
+}
 
 test.use({ timezoneId: 'America/Los_Angeles' });
 
@@ -69,6 +76,7 @@ test('直接アクセス、日付操作、全貸出中データ、再読み込�
 	await skip.focus();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('main')).toBeFocused();
+	await openNavigation(page);
 	await expect(nav(page).getByRole('link', { name: 'カレンダー' })).toHaveAttribute(
 		'aria-current',
 		'page'
@@ -133,6 +141,7 @@ test('書籍の登録・編集・返却・削除の完了後に往復すると�
 	await go(page, 'カレンダー');
 	await expect(day(page, 29)).toHaveAccessibleName(/返却予定1冊$/);
 	await page.goBack();
+	await openNavigation(page);
 	await expect(nav(page).getByRole('link', { name: '書籍管理' })).toHaveAttribute(
 		'aria-current',
 		'page'
