@@ -11,3 +11,7 @@ export interface Book extends BookInput {
 	id: string;
 	returned: boolean;
 }
+
+export interface PreparationBook extends Book {
+	returnPrepared: boolean;
+}

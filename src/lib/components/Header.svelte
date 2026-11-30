@@ -17,6 +17,12 @@
 			>
 				カレンダー
 			</a>
+			<a
+				href={resolve('/return-preparation')}
+				aria-current={page.route.id === '/return-preparation' ? 'page' : undefined}
+			>
+				返却準備
+			</a>
 		</nav>
 	</div>
 </header>
