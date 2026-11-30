@@ -4,7 +4,7 @@
 	import Icon from './Icon.svelte';
 	import { makeBook } from '#lib/services/books.ts';
 	import type { Book } from '#lib/types/book.ts';
-	import { validDate } from '#lib/utils/validation.ts';
+	import { bookInputSchema, LIBRARY_LIMIT, TITLE_LIMIT } from '#lib/utils/validation.ts';
 
 	let {
 		disabled,
@@ -14,8 +14,6 @@
 		onsubmit: (books: readonly Book[]) => Promise<boolean>;
 	} = $props();
 
-	const titleLimit = 300;
-	const libraryLimit = 200;
 	let nextId = 0;
 	function newRow() {
 		return { id: nextId++, title: '', owningLibrary: '', returnTo: '' };
@@ -53,27 +51,35 @@
 
 	async function review() {
 		if (disabled) return;
-		if (!lendingLibrary.trim()) lendingError = '貸出館を入力してください。';
-		else if (lendingLibrary.length > libraryLimit)
-			lendingError = '貸出館は200文字以内で入力してください。';
-		else lendingError = '';
-		dateError = validDate(dueDate) ? '' : '有効な返却期限を入力してください。';
-		rowErrors = rows.map((row) => {
-			const messages: string[] = [];
-			if (!row.title.trim()) messages.push('書名を入力してください。');
-			else if (row.title.length > titleLimit)
-				messages.push('書名は300文字以内で入力してください。');
-			if (row.owningLibrary.length > libraryLimit)
-				messages.push('所蔵館は200文字以内で入力してください。');
-			if (row.returnTo.length > libraryLimit)
-				messages.push('返却先は200文字以内で入力してください。');
-			return messages.join(' ');
-		});
-		if (lendingError || dateError || rowErrors.some(Boolean)) return;
-
-		pending = rows.map(({ title, owningLibrary, returnTo }) =>
-			makeBook({ title, lendingLibrary, owningLibrary, dueDate, returnTo, returnConfirmed: false })
+		lendingError = '';
+		dateError = '';
+		const results = rows.map(({ title, owningLibrary, returnTo }) =>
+			bookInputSchema.safeParse({
+				title,
+				owningLibrary,
+				returnTo,
+				lendingLibrary,
+				dueDate,
+				returnConfirmed: false
+			})
 		);
+		rowErrors = results.map((result) => {
+			if (result.success) return '';
+			const messages: { field: PropertyKey | undefined; message: string }[] = [];
+			for (const {
+				path: [field],
+				message
+			} of result.error.issues) {
+				if (field === 'lendingLibrary') lendingError ||= message;
+				else if (field === 'dueDate') dateError ||= message;
+				else if (!messages.some((issue) => issue.field === field))
+					messages.push({ field, message });
+			}
+			return messages.map(({ message }) => message).join(' ');
+		});
+		if (!results.every((result) => result.success)) return;
+
+		pending = results.map((result) => makeBook(result.data));
 		saveFailed = false;
 		await tick();
 		reviewHeading?.focus();
@@ -147,7 +153,7 @@
 				<input
 					id="batch-lending"
 					required
-					maxlength={libraryLimit}
+					maxlength={LIBRARY_LIMIT}
 					bind:value={lendingLibrary}
 					aria-invalid={!!lendingError}
 					aria-describedby={lendingError ? 'batch-lending-error' : undefined}
@@ -176,17 +182,21 @@
 					<input
 						id={'batch-title-' + row.id}
 						required
-						maxlength={titleLimit}
+						maxlength={TITLE_LIMIT}
 						bind:value={row.title}
 					/>
 					<label for={'batch-owning-' + row.id}>所蔵館（任意）</label>
 					<input
 						id={'batch-owning-' + row.id}
-						maxlength={libraryLimit}
+						maxlength={LIBRARY_LIMIT}
 						bind:value={row.owningLibrary}
 					/>
 					<label for={'batch-return-' + row.id}>返却先（任意）</label>
-					<input id={'batch-return-' + row.id} maxlength={libraryLimit} bind:value={row.returnTo} />
+					<input
+						id={'batch-return-' + row.id}
+						maxlength={LIBRARY_LIMIT}
+						bind:value={row.returnTo}
+					/>
 					{#if rowErrors[index]}
 						<p id={'batch-row-error-' + row.id} class="error" role="alert">{rowErrors[index]}</p>
 					{/if}

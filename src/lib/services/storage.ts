@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
-import type { Book, PreparationBook } from '../types/book.ts';
+import type { Book, PreparationBook, StoredBook } from '../types/book.ts';
 import { confirmedReturnDestination } from '../utils/return-groups.ts';
-import { bookFields, isBook, parseLegacyBooks } from '../utils/validation.ts';
+import { bookFields, bookSchema, parseLegacyBooks, storedBookSchema } from '../utils/validation.ts';
 
 const LEGACY_KEY = 'library-return-manager-svelte.v1';
 const DATABASE = 'library-return-manager-svelte';
@@ -9,7 +9,6 @@ const STORE = 'books';
 const STATUS_INDEX = '[loanStatus+sequence]';
 export const PAGE_SIZE = 20;
 
-type StoredBook = Book & { sequence: number; loanStatus: number; returnPrepared?: boolean };
 type NewStoredBook = Omit<StoredBook, 'sequence'>;
 
 export interface BookPage {
@@ -66,31 +65,14 @@ export async function openBooks(onVersionChange: () => void): Promise<BookDataba
 	}
 }
 
-function withStatus<T extends Book>(book: T): T & { loanStatus: number } {
-	return { ...book, loanStatus: Number(book.returned) };
+function withStatus<T extends Book>(book: T): T & { loanStatus: 0 | 1 } {
+	return { ...book, loanStatus: book.returned ? 1 : 0 };
 }
 
 function storedBook(value: unknown): StoredBook {
-	if (
-		isBook(value) &&
-		'sequence' in value &&
-		typeof value.sequence === 'number' &&
-		Number.isInteger(value.sequence) &&
-		value.sequence > 0 &&
-		'loanStatus' in value &&
-		value.loanStatus === Number(value.returned) &&
-		(!('returnPrepared' in value) ||
-			value.returnPrepared === false ||
-			(value.returnPrepared === true && confirmedReturnDestination(value) !== null))
-	) {
-		return {
-			...bookFields(value),
-			sequence: value.sequence,
-			loanStatus: value.loanStatus,
-			returnPrepared: 'returnPrepared' in value && value.returnPrepared === true
-		};
-	}
-	throw new Error('保存データの形式が正しくありません。');
+	const result = storedBookSchema.safeParse(value);
+	if (!result.success) throw new Error('保存データの形式が正しくありません。');
+	return { ...result.data, returnPrepared: result.data.returnPrepared ?? false };
 }
 
 function byStatus(db: BookDatabase, returned: boolean, after = 0) {
@@ -128,19 +110,25 @@ export function loadOverview(db: BookDatabase, activeAfter: number, returnedAfte
 
 export function addBook(db: BookDatabase, book: Book): Promise<void> {
 	return db.transaction('rw', db.books, async () => {
-		await db.books.add(withStatus(book));
+		const result = bookSchema.safeParse(book);
+		if (!result.success) throw new Error('登録する書籍の形式が正しくありません。');
+		await db.books.add(withStatus(result.data));
 	});
 }
 
 export function addBooks(db: BookDatabase, books: readonly Book[]): Promise<void> {
 	return db.transaction('rw', db.books, async () => {
-		if (
-			books.length === 0 ||
-			books.some((book) => !isBook(book) || book.returned || book.returnConfirmed)
-		) {
-			throw new Error('一括登録する書籍の形式が正しくありません。');
+		const message = '一括登録する書籍の形式が正しくありません。';
+		if (!books.length) throw new Error(message);
+		const records: NewStoredBook[] = [];
+		for (const book of books) {
+			const result = bookSchema.safeParse(book);
+			if (!result.success || result.data.returned || result.data.returnConfirmed) {
+				throw new Error(message);
+			}
+			records.push(withStatus(result.data));
 		}
-		await db.books.bulkAdd(books.map(bookFields).map(withStatus));
+		await db.books.bulkAdd(records);
 	});
 }
 
@@ -168,7 +156,9 @@ export function changeBook(db: BookDatabase, previous: Book, change: BookChange)
 				current.returnPrepared === true &&
 				updated.returnTo === current.returnTo &&
 				confirmedReturnDestination(updated) !== null;
-			await db.books.put(withStatus({ ...updated, sequence: current.sequence, returnPrepared }));
+			await db.books.put(
+				storedBook(withStatus({ ...updated, sequence: current.sequence, returnPrepared }))
+			);
 		}
 	});
 }
@@ -218,7 +208,8 @@ export function changePreparation(db: BookDatabase, change: PreparationChange): 
 				);
 			}
 			const returnPrepared = change.kind === 'check' && change.checked;
-			if (current.returnPrepared !== returnPrepared) updates.push({ ...current, returnPrepared });
+			if (current.returnPrepared !== returnPrepared)
+				updates.push(storedBook({ ...current, returnPrepared }));
 		}
 
 		if (updates.length) await db.books.bulkPut(updates);

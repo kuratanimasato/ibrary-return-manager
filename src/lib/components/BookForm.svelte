@@ -3,6 +3,7 @@
 	import Icon from './Icon.svelte';
 	import type { Book, BookInput } from '#lib/types/book.ts';
 	import { newDraft } from '#lib/services/books.ts';
+	import { LIBRARY_LIMIT, TITLE_LIMIT } from '#lib/utils/validation.ts';
 
 	let {
 		initial,
@@ -37,17 +38,23 @@
 	>
 		<fieldset {disabled}>
 			<label for="title">書名 <small>必須</small></label>
-			<input id="title" required maxlength="300" bind:this={titleInput} bind:value={draft.title} />
+			<input
+				id="title"
+				required
+				maxlength={TITLE_LIMIT}
+				bind:this={titleInput}
+				bind:value={draft.title}
+			/>
 			<label for="lending">貸出館 <small>必須</small></label>
-			<input id="lending" required maxlength="200" bind:value={draft.lendingLibrary} />
+			<input id="lending" required maxlength={LIBRARY_LIMIT} bind:value={draft.lendingLibrary} />
 			<label for="owning">所蔵館 <small>任意</small></label>
-			<input id="owning" maxlength="200" bind:value={draft.owningLibrary} />
+			<input id="owning" maxlength={LIBRARY_LIMIT} bind:value={draft.owningLibrary} />
 			<label for="due">返却期限 <small>必須</small></label>
 			<input id="due" type="date" required bind:value={draft.dueDate} />
 			<label for="destination">返却先 <small>任意</small></label>
 			<input
 				id="destination"
-				maxlength="200"
+				maxlength={LIBRARY_LIMIT}
 				value={draft.returnTo}
 				oninput={(e) => changeDestination(e.currentTarget.value)}
 				aria-describedby="return-help"

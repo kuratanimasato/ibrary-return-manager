@@ -3,6 +3,14 @@ import { expect, test } from '@playwright/test';
 test('一括登録は全行を確認し、保存が中断した場合は全件を取り消して再試行できる', async ({
 	page
 }) => {
+	await page.addInitScript(() => {
+		window.validationScriptViolations = [];
+		document.addEventListener('securitypolicyviolation', (event) => {
+			if (event.effectiveDirective.startsWith('script-src')) {
+				window.validationScriptViolations.push(event.effectiveDirective);
+			}
+		});
+	});
 	await page.goto('/');
 	await expect(page.getByRole('button', { name: '書籍を登録する' })).toBeEnabled();
 	await page.locator('#title').fill('既存の書籍');
@@ -63,6 +71,7 @@ test('一括登録は全行を確認し、保存が中断した場合は全件�
 	await confirm.click();
 	await expect(page.getByText('2冊を一括登録しました。')).toBeVisible();
 	await expect(active.getByRole('heading', { name: '貸出中の本 3 冊' })).toBeVisible();
+	expect(await page.evaluate(() => window.validationScriptViolations)).toEqual([]);
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.reload();
 	const firstCard = active.getByRole('article').filter({ hasText: '一括登録の本 1' });
@@ -73,6 +82,41 @@ test('一括登録は全行を確認し、保存が中断した場合は全件�
 	await expect(secondCard).toContainText('所蔵館B');
 	await expect(secondCard).toContainText('共通貸出館');
 	await expect(active.getByText('既存の書籍')).toBeVisible();
+	expect(await page.evaluate(() => window.validationScriptViolations)).toEqual([]);
+});
+
+test('上限を超える旧データは読み込め、書名を変えずに返却期限を更新できる', async ({ page }) => {
+	const title = '旧データの書名' + '本'.repeat(301);
+	await page.addInitScript((title) => {
+		localStorage.setItem(
+			'library-return-manager-svelte.v1',
+			JSON.stringify([
+				{
+					id: 'legacy-id',
+					title,
+					lendingLibrary: '貸出館',
+					owningLibrary: '',
+					returnTo: '返却先',
+					dueDate: '2028-02-29',
+					returnConfirmed: true,
+					returned: false
+				}
+			])
+		);
+	}, title);
+
+	await page.goto('/');
+	await page.getByRole('button', { name: /旧データの書名.*を編集/ }).click();
+	await expect(page.locator('#title')).toHaveValue(title);
+	await page.locator('#due').fill('2028-03-01');
+	await page.getByRole('button', { name: '変更を保存する' }).click();
+	await expect(page.getByText('書籍を更新しました。')).toBeVisible();
+	await page.reload();
+	const card = page
+		.getByRole('article')
+		.filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+	await expect(card.locator('time')).toHaveAttribute('datetime', '2028-03-01');
+	await expect(card).toContainText('返却先 確認済み');
 });
 
 test('一括登録への直接アクセスと再読み込みでフォームを開く', async ({ page }) => {
